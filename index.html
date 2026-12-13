@@ -588,11 +588,15 @@ function useItem(k, cell) {
   G.items[k]--; ITEMS[k] = G.items[k]; saveItems();
   G.busyProp = true; setTimeout(() => { if (G) G.busyProp = false; }, 900);
 }
-// Đũa phép (MagicDragger + OnExecuteMagic): vùng 3x3 quanh ô thả; mỗi ô chưa đúng lấy hạt đúng màu
+// Đũa phép (MagicDragger + OnExecuteMagic): vùng 6x6 quanh điểm thả (theo phản hồi người dùng); mỗi ô chưa đúng lấy hạt đúng màu
 // gần nhất trên TRANH (quét vòng vuông bán kính 1..19), hạt sai trong vùng đổi chỗ ra ô nguồn.
+const WAND_N = 6;
+function wandBox(x, y) { // ô góc của vùng 6x6, tâm vùng = giao điểm lưới gần điểm thả nhất
+  return { c0: Math.round((x - G.ox) / G.pitch) - WAND_N / 2, r0: Math.round((y - G.oy) / G.pitch) - WAND_N / 2 };
+}
 function useWand(cell) {
-  const area = [];
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const j = G.grid[(cell.r + dr) + ',' + (cell.c + dc)]; if (j != null) area.push(G.frames[j]); }
+  const area = [], d = G.drag, { c0, r0 } = d ? wandBox(d.x, d.y) : { c0: cell.c - 2, r0: cell.r - 2 };
+  for (let r = r0; r < r0 + WAND_N; r++) for (let c = c0; c < c0 + WAND_N; c++) { const j = G.grid[r + ',' + c]; if (j != null) area.push(G.frames[j]); }
   const used = new Set(); let n = 0;
   for (const f of area) {
     if (!f.vis || isCorrect(f) || f.reserved != null) continue;
@@ -1286,7 +1290,7 @@ function drawFx() {
     if (f.type === 'ring') { const q = f.t / 0.45; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (0.4 + q * 0.6), 0, 7); ctx.lineWidth = 3 * (1 - q); ctx.strokeStyle = `rgba(255,255,255,${1 - q})`; ctx.stroke(); }
     else if (f.type === 'star') dimg('star', f.x, f.y, 34 * (1 - f.t), null, 1 - f.t / 0.8);
     else if (f.type === 'glow') dimg('glowStar', f.x, f.y, 90 * (1 + f.t), null, 1 - f.t / 0.45);
-    else if (f.type === 'wand') { const q = f.t / 0.8; dimg('glowStar', f.x, f.y, G.pitch * 5 * (0.5 + q), null, 1 - q); dimg('wand', f.x + 30, f.y - 50 - q * 30, 90, null, 1 - q); }
+    else if (f.type === 'wand') { const q = f.t / 0.8; dimg('glowStar', f.x, f.y, G.pitch * 9 * (0.5 + q), null, 1 - q); dimg('wand', f.x + 30, f.y - 50 - q * 30, 90, null, 1 - q); }
   }
   if (G.comboFx) {
     const t = G.comboFx.t, k = G.comboFx.k;
@@ -1316,9 +1320,9 @@ function drawDrag() {
   const d = G.drag;
   const f = frameAt(d.x, d.y);
   if (f) {
-    const p = G.pitch;
+    const p = G.pitch, { c0, r0 } = wandBox(d.x, d.y);
     ctx.save(); ctx.fillStyle = 'rgba(255,255,160,.45)'; ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 3;
-    rrect(f.x - p * 1.5, f.y - p * 1.5, p * 3, p * 3, p * .4); ctx.fill(); ctx.stroke(); ctx.restore();
+    rrect(G.ox + c0 * p, G.oy + r0 * p, p * WAND_N, p * WAND_N, p * .5); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   dimg('wand', d.x + 26, d.y - 46, 90);
 }
