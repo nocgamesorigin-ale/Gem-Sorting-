@@ -13,7 +13,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<script src="levels.js?v=orig1"></script>
+<script src="levels.js?v=orig2"></script>
 <script>
 "use strict";
 (() => {
@@ -24,14 +24,14 @@ const VW = 804, VH = 1434;
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let S = 1;
-const BEAD_CACHE = new Map(); let HOLE = null, BL = null; // cache vẽ (xem beadSprite / holeSprite / boardLayerInit)
+const BEAD_CACHE = new Map(), SMALL_CACHE = new Map(); let HOLE = null, BL = null; // cache vẽ (xem beadSprite / holeSprite / boardLayerInit)
 function fit() {
   const s = Math.min(innerWidth / VW, innerHeight / VH);
   const dpr = Math.min(devicePixelRatio || 1, 2);
   cv.style.width = (VW * s) + 'px'; cv.style.height = (VH * s) + 'px';
   cv.width = Math.round(VW * s * dpr); cv.height = Math.round(VH * s * dpr);
   S = cv.width / VW;
-  BEAD_CACHE.clear(); HOLE = null; BL = null; // dựng lại cache theo độ phân giải mới
+  BEAD_CACHE.clear(); HOLE = null; BL = null; SMALL_CACHE.clear(); // dựng lại cache theo độ phân giải mới
 }
 addEventListener('resize', fit); fit();
 
@@ -39,7 +39,12 @@ addEventListener('resize', fit); fit();
 // ColorConfig gốc: ColorID -> MatColor (màu hạt). Hạt vẽ bằng piece_<ColorID>.png.
 const COLOR_HEX = [null,'#E04C48','#F7892A','#F7DF4D','#A8D45B','#4068D9','#8A34FD','#FF55A3','#25C6E0','#7A4F34','#F5EDE3','#5F5F5F','#FF8B9C','#4B8D49','#D52C2E','#FFC741','#FECBAE','#EC506A','#E973D4','#C898F4','#BF905C','#43BF2F','#8A8A8A','#FFF284','#4EEAEA','#6062E2','#7FA5FB','#A42EF8','#d63d2b','#ff8173','#ff9a3b','#f8f57e','#fff0d1','#00ae51','#afd83a','#c9f4c4','#407697','#50a6d9','#32c8fb','#b0ebf7','#6a3a23','#9e715a','#c09573','#a02951','#ffbad6','#a56fe1','#dda5e9','#373737'];
 // màu ô nền (lớp dưới): pha màu đích với nền bảng cho dịu, vẫn nhận ra màu cần đặt
-const BASE_HEX = COLOR_HEX.map(h => { if (!h) return null; const n = parseInt(h.slice(1), 16), m = (v, b) => Math.round(v * 0.72 + b * 0.28); return `rgb(${m(n >> 16 & 255, 239)},${m(n >> 8 & 255, 224)},${m(n & 255, 220)})`; });
+// Bảng gốc: mặt ô phẳng = MatColor của màu đích; ô trống = hốc lõm MatColor x0.63 (đo trên ảnh chụp game gốc)
+const shade = (h, k) => { if (!h) return null; const n = parseInt(h.slice(1), 16); return `rgb(${Math.round((n >> 16 & 255) * k)},${Math.round((n >> 8 & 255) * k)},${Math.round((n & 255) * k)})`; };
+const BASE_HEX = COLOR_HEX.map(h => shade(h, 1));
+const HOLE_HEX = COLOR_HEX.map(h => shade(h, 0.63));
+const HOLE_SH = COLOR_HEX.map(h => shade(h, 0.46));
+const BEAD_K = 0.88; // hạt chiếm ~88% ô, chừa khe lộ màu nền (như gốc)
 const IMG = {};
 const imgList = {
   table:'ui/rotary_table_base.png', table2:'ui/rotary_table_base_2.png', plaque:'ui/gq_base_04.png', clock:'ui/wf_item_02.png',
@@ -52,13 +57,22 @@ const imgList = {
   gift1:'fx/pdpx_eff_Gift_a_01.png', gift2:'fx/pdpx_eff_Gift_a_02.png', gift3:'fx/pdpx_eff_Gift_a_03.png', glow:'fx/pdpx_eff_Glow.png', glowStar:'fx/swdb_eff_Glow_02.png',
 };
 for (let i = 1; i <= 47; i++) imgList['p' + i] = 'bead/piece_' + i + '.png';
+Object.assign(imgList, { wood:'blk/wood.png', mark:'blk/mark.png', iceCorner:'blk/ice_corner.png', iceEdge:'blk/ice_edge.png', iceFill:'blk/ice_fill.png', iconIce:'blk/icon_ice.png', exp0:'blk/expand0.png', exp1:'blk/expand1.png', exp2:'blk/expand2.png' });
 for (const n of [0,12,13,14,15,16,17,18,19,20,21,22]) imgList['f' + n] = 'home/f' + String(n).padStart(2,'0') + '.png';
 let loaded = 0, total = 0;
 for (const k in imgList) { total++; const im = new Image(); im.onload = im.onerror = () => loaded++; im.src = 'assets/' + imgList[k].replace(/\.png$/, '.webp'); IMG[k] = im; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
+function smallSprite(k, im, pw, ph) { // ảnh vẽ nhỏ (sao, vầng sáng...): thu nhỏ sẵn theo bậc 4px
+  const bw = Math.max(4, Math.ceil(pw / 4) * 4), bh = Math.max(4, Math.ceil(ph / 4) * 4), key = k + ':' + bw + 'x' + bh;
+  let c = SMALL_CACHE.get(key);
+  if (!c) { if (SMALL_CACHE.size > 400) SMALL_CACHE.clear(); c = document.createElement('canvas'); c.width = bw; c.height = bh; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, bw, bh); SMALL_CACHE.set(key, c); }
+  return c;
+}
 function dimg(k, x, y, w, h, a) { // vẽ ảnh theo tâm
-  const im = IMG[k]; if (!ok(im)) return;
+  let im = IMG[k]; if (!ok(im)) return;
   if (h == null) h = w * im.naturalHeight / im.naturalWidth;
+  if (w <= 0 || h <= 0) return;
+  if (w * S <= 72 && h * S <= 72 && im.naturalWidth > w * S * 1.5) im = smallSprite(k, im, w * S, h * S);
   if (a != null && a < 1) { ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(im, x - w/2, y - h/2, w, h); ctx.restore(); }
   else ctx.drawImage(im, x - w/2, y - h/2, w, h);
 }
@@ -242,9 +256,93 @@ function buildLevel(n) {
     tables: xs.map((x, i) => ({ x, y: 1078, ang: i * 0.7, unlocked: i < unlocked, slots: new Array(SLOT_COUNT).fill(null), shake: 0, unlockAnim: 0 })),
     bag: [], timeLeft: L.time + cycle * 20, timeMax: L.time, running: true, items: { wand: 1, vac: 1, mag: 1 },
     selectNum: L.sel || 12, batch: 0, combo: 0, lastLand: -9, comboFx: null, warned: false, revived: false, dispatchCD: 0,
-    preview: false, hold: null, drag: null, fx: [], win: null, intro: 0, ended: false, magnetFx: null, vacFx: null,
+    preview: false, hold: null, drag: null, fx: [], collect: [], doneColors: new Set(), win: null, intro: 0, ended: false, magnetFx: null, vacFx: null,
   };
   G.introBanner = G.hard ? 2.2 : 0;
+  loadElements(L.el);
+}
+// ---------------- blocker gốc (ElementMgr): Mark (dấu hỏi), Ice (khối băng), Wood (thùng gỗ) ----------------
+// dữ liệu MapConfig: "x_y" -> hàng = y - size[0], cột = x - size[1]
+// Luật (đọc từ MarkElement / IceGroup / WoodElement / PdpxRootMgr gốc):
+//  - ô có blocker đang hoạt động bị khoá hoàn toàn: không chạm, không nhận hạt, không loang qua
+//  - Mark: lấy hạt khỏi 1 trong 4 ô kề (trên/dưới/trái/phải) -> mất dấu hỏi
+//  - Wood: đặt đúng hạt vào 1 trong 4 ô kề (hoặc chính ô đó đúng) -> vỡ; tự vỡ nếu không còn đường phá (chống kẹt)
+//  - Ice: mỗi hạt đặt đúng ở BẤT KỲ đâu ngoài vùng băng (trong mảnh ghép hiện tại) trừ 1; về 0 -> vỡ cả khối
+//  - Jigsaw: tranh chia mảnh, chỉ mảnh hiện tại mở; xong mảnh -> mở mảnh kế
+const DIR4 = [[0, 1], [-1, 0], [1, 0], [0, -1]];
+const iceAlive = f => f.ice >= 0 && G.iceGroups[f.ice] && G.iceGroups[f.ice].alive;
+const blocked = f => !f.vis || f.mark || f.wood || iceAlive(f);
+const nb4 = f => DIR4.map(([dc, dr]) => { const i = G.grid[(f.r + dr) + ',' + (f.c + dc)]; return i == null ? null : G.frames[i]; }).filter(Boolean);
+function loadElements(el) {
+  for (const f of G.frames) { f.mark = false; f.wood = false; f.ice = -1; f.vis = true; f.piece = 0; f.markNb = null; }
+  G.iceGroups = []; G.jig = null;
+  if (!el) return;
+  const [r0, c0] = el.off;
+  // hàng dữ liệu (y - size[0]) tính từ dưới lên; lưới hiển thị G.grid đã lật: hàng = rows-1-(y-size[0])
+  const cell = tok => { const [x, y] = tok.split('_').map(Number); const i = G.grid[(G.rows - 1 - (y - r0)) + ',' + (x - c0)]; return i == null ? null : G.frames[i]; };
+  const list = str => (str || '').split(/[;|]/).filter(Boolean).map(cell).filter(Boolean);
+  // ghép mảnh: JigsawAll = danh sách ô, JigsawRange = id_đầu_cuối (chỉ số trong JigsawAll), JigsawSize = số mảnh
+  if (el.jigAll && el.jigRange && el.jigSize) {
+    const all = el.jigAll.split(';').filter(Boolean);
+    let count = 0;
+    for (const rg of el.jigRange.split(';').filter(Boolean)) {
+      const [id, a, b] = rg.split('_').map(Number); count = Math.max(count, id);
+      for (let k = a; k <= b && k < all.length; k++) { const f = cell(all[k]); if (f) f.piece = id; }
+    }
+    count = Math.max(count, el.jigSize.split(';').filter(Boolean).length);
+    G.jig = { cur: 1, count, next: -1 };
+    for (const f of G.frames) f.vis = f.piece === 1;
+  }
+  for (const f of list(el.mark)) f.mark = true;
+  // Mark ghi lại các ô kề đang hiện lúc vào màn
+  for (const f of G.frames) if (f.mark) f.markNb = new Set(nb4(f).filter(g => g.vis).map(g => g.i));
+  for (const f of list(el.wood)) f.wood = true;
+  if (el.ice && el.iceGroup) {
+    const groups = el.ice.split(';'), info = el.iceGroup.split(';');
+    groups.forEach((g, gi) => {
+      const [id, need] = (info[gi] || '').split('_').map(Number);
+      const cells = g.split('|').filter(Boolean).map(cell).filter(Boolean);
+      if (!cells.length) return;
+      const k = G.iceGroups.length;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const f of cells) { f.ice = k; x0 = Math.min(x0, f.x); y0 = Math.min(y0, f.y); x1 = Math.max(x1, f.x); y1 = Math.max(y1, f.y); }
+      const p = G.pitch;
+      G.iceGroups.push({ id, piece: cells[0].piece, need: need || 0, left: need || 0, cells, x0: x0 - p/2, y0: y0 - p/2, x1: x1 + p/2, y1: y1 + p/2, alive: true, hit: 0, breakT: -1 });
+    });
+  }
+}
+function hideCover(f, kind) { // hiệu ứng gỡ blocker (EftObj ~1s)
+  G.fx.push({ type: 'cover', k: kind, x: f.x, y: f.y, t: 0, s: G.pitch });
+  G.fx.push({ type: 'fill', x: f.x, y: f.y, t: 0, s: G.pitch });
+}
+// MarkElement.OnOneSphereDoMoveStartEvent: hạt rời ô f lên bàn
+function onPickFrom(f0) {
+  let n = 0;
+  for (const f of G.frames) if (f.mark && (isCorrect(f) || (f.vis && f.markNb && f.markNb.has(f0.i)))) { f.mark = false; hideCover(f, 'mark'); n++; }
+  if (n) sfx('click', 0.6, 0.1);
+}
+// SphereCompleteEvent: hạt vừa vào đúng ô f
+function onComplete(f0) {
+  let woods = 0;
+  for (const g of nb4(f0)) if (g.wood && g.vis) { g.wood = false; hideCover(g, 'wood'); woods++; }
+  if (f0.wood) { f0.wood = false; hideCover(f0, 'wood'); woods++; }
+  if (woods) sfx('ironEffect', 0.5, 0.15);
+  G.iceGroups.forEach((gr, k) => {
+    if (!gr.alive || f0.ice === k || (G.jig && gr.piece !== G.jig.cur)) return;
+    gr.left = Math.max(0, gr.left - 1); gr.hit = 0.25;
+    if (gr.left === 0) { gr.alive = false; gr.breakT = 0; sfx('SortingBeads_complete', 0.6, 0.2); for (const c of gr.cells) { c.ice = -1; G.fx.push({ type: 'fill', x: c.x, y: c.y, t: -Math.random() * 0.3, s: G.pitch }); } }
+  });
+}
+// WoodElement.IsNeedDeactivateByNoMatch: không còn hạt nào có thể đặt cạnh thùng -> tự vỡ (chống kẹt)
+function woodFallback() {
+  const woods = G.frames.filter(f => f.wood && f.vis && !iceAlive(f)); if (!woods.length) return;
+  const S = new Set();
+  for (const w of woods) for (const g of nb4(w)) if (!blocked(g) && !isCorrect(g)) S.add(g.target);
+  let ok = false;
+  for (const t of G.tables) for (const id of t.slots) if (id != null && S.has(G.beads[id].color)) ok = true;
+  for (const id of G.bag) if (S.has(G.beads[id].color)) ok = true;
+  if (!ok) for (const f of G.frames) if (!blocked(f) && !isCorrect(f) && f.bead != null && S.has(f.target)) { ok = true; break; }
+  if (!ok) { for (const w of woods) { w.wood = false; hideCover(w, 'wood'); } sfx('ironEffect', 0.5); }
 }
 
 const isCorrect = f => f.bead != null && G.beads[f.bead].state === 'board' && G.beads[f.bead].color === f.target;
@@ -272,7 +370,7 @@ function frameAt(x, y) {
 //  - gom: loang 8 hướng qua các hạt CÙNG MÀU đang sai chỗ, sắp theo khoảng cách tới hạt được chạm
 //  - số hạt bay lên = min(lỗ trống trên bàn, TableSelectNum của màn, số hạt gom được), giãn cách 0,05s
 const NB8 = [[0,0],[-1,1],[0,1],[1,1],[-1,0],[1,0],[-1,-1],[0,-1],[1,-1]];
-const misplaced = f => f && f.bead != null && f.reserved == null && G.beads[f.bead].state === 'board' && G.beads[f.bead].color !== f.target;
+const misplaced = f => f && !blocked(f) && f.bead != null && f.reserved == null && G.beads[f.bead].state === 'board' && G.beads[f.bead].color !== f.target;
 function tapAt(x, y) {
   const c = Math.floor((x - G.ox) / G.pitch), r = Math.floor((y - G.oy) / G.pitch);
   const at = (rr, cc) => { const i = G.grid[rr + ',' + cc]; return i == null ? null : G.frames[i]; };
@@ -284,11 +382,9 @@ function tapAt(x, y) {
   if (!f) return false;
   tapFrame(f); return true;
 }
-function tapFrame(f) {
-  const b = G.beads[f.bead];
-  const free = freeSlots();
-  if (free <= 0) { tableFullFeedback(); return; }
-  const col = b.color, got = [f], seen = new Set([f.i]); let front = [f];
+// gom: loang 8 hướng qua hạt cùng màu đang sai chỗ, sắp theo khoảng cách tới hạt được chạm
+function gather(f) {
+  const col = G.beads[f.bead].color, got = [f], seen = new Set([f.i]); let front = [f];
   while (front.length) {
     const next = [];
     for (const ff of front) for (const [dc, dr] of NB8) {
@@ -298,13 +394,21 @@ function tapFrame(f) {
     front = next;
   }
   got.sort((p, q) => ((p.x - f.x) ** 2 + (p.y - f.y) ** 2) - ((q.x - f.x) ** 2 + (q.y - f.y) ** 2));
+  return got;
+}
+function tapFrame(f) {
+  const free = freeSlots();
+  if (free <= 0) { tableFullFeedback(); return; }
+  const got = gather(f);
   const n = Math.min(free, G.selectNum, got.length);
+  G.fx.push({ type: 'tap', x: f.x, y: f.y, t: 0, s: G.pitch }); G.idle = 0; G.hint = null;
   got.slice(0, n).forEach((ff, k) => {
     const bb = G.beads[ff.bead]; const s = allocSlot(); if (!s) return;
+    G.fx.push({ type: 'sel', x: ff.x, y: ff.y, t: -k * 0.05, s: G.pitch });
     G.tables[s.t].slots[s.i] = bb.id;
-    ff.bead = null;
+    ff.bead = null; onPickFrom(ff);
     bb.state = 'toTable'; bb.t = s.t; bb.slot = s.i; bb.frame = -1;
-    flyTo(bb, () => slotPos(s.t, s.i), 0.4, k * 0.05, 70, () => { bb.state = 'table'; sfx('SortingBeads_SetBeads', 0.5, 0.05); });
+    flyTo(bb, () => slotPos(s.t, s.i), 0.4, k * 0.05, 70, () => { bb.state = 'table'; sfx('SortingBeads_SetBeads', 0.5, 0.05); G.fx.push({ type: 'ring', x: bb.x, y: bb.y, t: 0, s: 16 }); });
   });
   sfx('click', 0.5);
 }
@@ -322,7 +426,7 @@ function dispatch(dt) {
   if (G.batch > 0) return;
   G.dispatchCD -= dt; if (G.dispatchCD > 0) return; G.dispatchCD = 0.05;
   const used = new Set(), pairs = [];
-  const pick = b => { for (const f of G.frames) if (f.bead == null && f.reserved == null && !used.has(f.i) && f.target === b.color) { used.add(f.i); pairs.push([b, f]); return; } };
+  const pick = b => { for (const f of G.frames) if (f.bead == null && f.reserved == null && !used.has(f.i) && f.target === b.color && !blocked(f)) { used.add(f.i); pairs.push([b, f]); return; } };
   for (const t of G.tables) if (t.unlocked) for (const id of t.slots) if (id != null && G.beads[id].state === 'table') pick(G.beads[id]);
   for (const id of G.bag) pick(G.beads[id]);
   if (!pairs.length) return;
@@ -337,7 +441,13 @@ function dispatch(dt) {
 function landOnFrame(b, f) {
   f.reserved = null; f.bead = b.id; b.state = 'board'; b.frame = f.i; b.x = f.x; b.y = f.y; f.pop = 1;
   sfx('SortingBeads_SetBeads_01', 0.55, 0.04);
-  G.fx.push({ type: 'ring', x: f.x, y: f.y, t: 0, s: G.pitch });
+  G.fx.push({ type: 'ring', x: f.x, y: f.y, t: 0, s: G.pitch * 1.2 });
+  G.fx.push({ type: 'fill', x: f.x, y: f.y, t: 0, s: G.pitch });
+  if (G.fx.length < 160) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 90; G.fx.push({ type: 'spark', x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0 }); }
+  if (b.color === f.target) onComplete(f);
+  if (b.color === f.target && !G.doneColors.has(f.target) && G.frames.every(g => g.target !== f.target || isCorrect(g))) {
+    G.doneColors.add(f.target); G.collect.push({ col: f.target, t: 0 }); sfx('SortingBeads_saoguang', 0.45, 0.2);
+  }
   if (time - G.lastLand < 0.9) G.combo++; else G.combo = 1;
   G.lastLand = time;
   const C = [[8,'good'],[16,'great'],[24,'nice'],[34,'excellent'],[46,'awesome'],[60,'perfect']];
@@ -348,9 +458,13 @@ function checkEnd() {
   const flying = G.beads.some(b => b.anim);
   if (G.frames.every(isCorrect) && !flying) { startWin(); return; }
   if (flying) return;
+  if (G.jig && G.jig.cur < G.jig.count && G.jig.next < 0 && G.frames.every(f => f.piece !== G.jig.cur || isCorrect(f))) {
+    G.jig.next = 0.6; sfx('SortingBeads_saoguang', 0.6); // mở mảnh kế sau 0,6s
+  }
+  if (G.batch === 0) { G.woodCD = (G.woodCD || 0) - 1; if (G.woodCD <= 0) { G.woodCD = 30; woodFallback(); } }
   // thua: bàn đầy, không hạt nào trên bàn/túi khớp ô trống
   if (freeSlots() === 0) {
-    const need = new Set(G.frames.filter(f => f.bead == null).map(f => f.target));
+    const need = new Set(G.frames.filter(f => f.bead == null && !blocked(f)).map(f => f.target));
     const any = G.bag.some(id => need.has(G.beads[id].color)) || G.tables.some(t => t.slots.some(id => id != null && need.has(G.beads[id].color)));
     if (!any) fail('full');
   }
@@ -384,15 +498,15 @@ function useItem(k, cell) {
     const area = [];
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const j = G.grid[(cell.r + dr) + ',' + (cell.c + dc)]; if (j != null) area.push(G.frames[j]); }
     G.fx.push({ type: 'wand', x: cell.x, y: cell.y, t: 0 });
-    fixFrames(area.filter(f => !isCorrect(f) && f.reserved == null));
+    fixFrames(area.filter(f => !isCorrect(f) && f.reserved == null && !blocked(f)));
   } else if (k === 'mag') {
     // màu có nhiều hạt sai chỗ nhất
     const cnt = {};
-    for (const f of G.frames) if (f.reserved == null && !isCorrect(f)) cnt[f.target] = (cnt[f.target] || 0) + 1;
-    const col = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (!col) return;
+    for (const f of G.frames) if (f.reserved == null && !isCorrect(f) && !blocked(f)) cnt[f.target] = (cnt[f.target] || 0) + 1;
+    const col = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (!col) return;
     G.items.mag--; sfx('ironEffect', 0.8);
     G.magnetFx = { t: 0, col };
-    setTimeout(() => { if (G) fixFrames(G.frames.filter(f => f.target === col && !isCorrect(f) && f.reserved == null)); }, 450);
+    setTimeout(() => { if (G) fixFrames(G.frames.filter(f => f.target === col && !isCorrect(f) && f.reserved == null && !blocked(f))); }, 450);
   } else if (k === 'vac') {
     if (!G.tables.some(t => t.slots.some(id => id != null && G.beads[id].state === 'table'))) { toast(T('tableEmpty'), 1); return; }
     G.items.vac--; vacuumTables(false);
@@ -418,7 +532,7 @@ function fixFrames(list) {
     for (const id of G.bag) if (G.beads[id].color === f.target) { src = G.beads[id]; break; }
     if (!src) for (const t of G.tables) { for (const id of t.slots) if (id != null && G.beads[id].state === 'table' && G.beads[id].color === f.target) { src = G.beads[id]; break; } if (src) break; }
     if (!src) for (const g of G.frames) {
-      if (g === f || g.bead == null || g.reserved != null) continue;
+      if (g === f || g.bead == null || g.reserved != null || blocked(g)) continue;
       const b = G.beads[g.bead]; if (b.state === 'board' && b.color === f.target && b.color !== g.target && !list.includes(g)) { src = b; break; }
     }
     if (!src) continue;
@@ -483,8 +597,25 @@ function update(dt) {
   for (let i = G.fx.length - 1; i >= 0; i--) {
     const f = G.fx[i]; f.t += dt;
     if (f.type === 'star') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 900 * dt; if (f.t > 0.8) G.fx.splice(i, 1); }
-    else if (f.t > (f.type === 'wand' ? 0.8 : 0.45)) G.fx.splice(i, 1);
+    else if (f.type === 'spark') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; if (f.t > 0.4) G.fx.splice(i, 1); }
+    else if (f.t > (FX_DUR[f.type] || 0.45)) G.fx.splice(i, 1);
   }
+  for (let i = G.collect.length - 1; i >= 0; i--) { G.collect[i].t += dt; if (G.collect[i].t > 0.7) G.collect.splice(i, 1); }
+  // vệt sao theo hạt đang bay (TrailStar)
+  G.trailCD = (G.trailCD || 0) - dt;
+  if (G.trailCD <= 0) { G.trailCD = 0.035; let n = 0;
+    for (const b of G.beads) if (b.anim && b.anim.t > 0 && n < 24 && G.fx.length < 220) { n++; G.fx.push({ type: 'trail', x: b.x + (Math.random() - .5) * 6, y: b.y + (Math.random() - .5) * 6, t: 0, c: b.color }); }
+  }
+  // gợi ý (pdpx_eff_Tip): bàn còn hạt mà không còn ô trống khớp màu -> sau 4s nháy các hạt đang chiếm ô của màu đó
+  G.idle = (G.idle || 0) + dt;
+  if (G.running && G.idle > 4 && !G.hint && G.batch === 0 && !G.beads.some(b => b.anim)) {
+    const need = new Set(); for (const t of G.tables) for (const id of t.slots) if (id != null && G.beads[id].state === 'table') need.add(G.beads[id].color);
+    for (const id of G.bag) need.add(G.beads[id].color);
+    if (need.size) { const h0 = G.frames.find(f => need.has(f.target) && misplaced(f)); if (h0) G.hint = { list: gather(h0).slice(0, G.selectNum), t: 0 }; }
+  }
+  if (G.hint) { G.hint.t += dt; G.hint.list = G.hint.list.filter(misplaced); if (!G.hint.list.length) { G.hint = null; G.idle = 0; } }
+  if (G.iceGroups) for (const gr of G.iceGroups) { if (gr.hit > 0) gr.hit -= dt; if (!gr.alive && gr.breakT >= 0) gr.breakT += dt; }
+  if (G.jig && G.jig.next >= 0) { G.jig.next -= dt; if (G.jig.next < 0) { G.jig.cur++; G.jig.next = -1; for (const f of G.frames) { f.vis = f.piece === G.jig.cur || f.piece < G.jig.cur; if (f.piece === G.jig.cur) G.fx.push({ type: 'fill', x: f.x, y: f.y, t: -Math.random() * 0.4, s: G.pitch }); } } }
   if (G.comboFx) { G.comboFx.t += dt; if (G.comboFx.t > 1.1) G.comboFx = null; }
   if (G.magnetFx) { G.magnetFx.t += dt; if (G.magnetFx.t > 1.4) G.magnetFx = null; }
   if (G.vacFx) { G.vacFx.t += dt; if (G.vacFx.t > 1.1) G.vacFx = null; }
@@ -634,6 +765,7 @@ function drawGame() {
   const g = ctx.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#ffbe62'); g.addColorStop(1, '#ecbf6a');
   ctx.fillStyle = '#ecbf6a'; ctx.fillRect(0, 0, VW, VH); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, 260);
   drawBoard();
+  drawIce();
   drawHud();
   for (let t = 0; t < G.tables.length; t++) drawTable(t);
   drawProgress();
@@ -648,24 +780,34 @@ function drawGame() {
 // Lớp bảng (canvas phụ, độ phân giải thật): viền + nền màu đích + hạt đứng yên.
 // Mỗi khung chỉ vẽ lại ô nào đổi trạng thái; ô đang nảy/rung/hiệu ứng vào màn vẽ trực tiếp lên trên.
 function boardLayerInit() {
-  const p = G.pitch, F = G.frames, pad = Math.max(2.5, p * 0.12), m = pad + 3;
+  const p = G.pitch, F = G.frames, pad = Math.max(2.2, p * 0.16), m = pad + 3;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const f of F) { x0 = Math.min(x0, f.x - p/2 - m); y0 = Math.min(y0, f.y - p/2 - m); x1 = Math.max(x1, f.x + p/2 + m); y1 = Math.max(y1, f.y + p/2 + m); }
   x0 = Math.floor(x0 * S) / S; y0 = Math.floor(y0 * S) / S;
   const c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0) * S); c.height = Math.ceil((y1 - y0) * S);
   const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S);
-  g.fillStyle = '#f6ece8'; g.beginPath();
-  for (const f of F) rrect(f.x - p/2 - pad, f.y - p/2 - pad, p + pad*2, p + pad*2, p * .25, g, true);
-  g.fill();
+  // viền ống bạc quanh tranh (board_*.png gốc): mép xám ngoài + lõi trắng
+  const ring = (e, col) => { g.fillStyle = col; g.beginPath(); for (const f of F) rrect(f.x - p/2 - e, f.y - p/2 - e, p + e*2, p + e*2, e, g, true); g.fill(); };
+  ring(pad, '#8e98a5'); ring(pad * 0.62, '#f3f5f8'); ring(pad * 0.22, '#c9d0d8');
   BL = { G, S, c, g, x0, y0, w: c.width / S, h: c.height / S, keys: new Int32Array(F.length).fill(-1) };
+}
+// hốc lõm chờ hạt: ô vuông bo góc màu đậm + mép trên tối
+function drawHole(g, x, y, target) {
+  const p = G.pitch, s = p * BEAD_K, r = s * 0.24;
+  rrect(x - s/2, y - s/2, s, s, r, g); g.fillStyle = HOLE_HEX[target] || '#6b5a50'; g.fill();
+  if (p >= 9) { g.save(); g.clip(); g.fillStyle = HOLE_SH[target] || '#4a3c34'; g.fillRect(x - s/2, y - s/2, s, s * 0.16); g.fillRect(x - s/2, y - s/2, s * 0.1, s); g.restore(); }
 }
 function blCell(f, key) {
   const g = BL.g, p = G.pitch, x = f.x - p/2, y = f.y - p/2;
-  g.fillStyle = BASE_HEX[f.target] || '#efe0dc'; g.fillRect(x - 0.3, y - 0.3, p + 0.6, p + 0.6);
-  if (p >= 10) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.strokeRect(x, y, p, p); }
-  if (key === 1) { g.beginPath(); g.arc(f.x, f.y, p * 0.22, 0, 7); g.fillStyle = COLOR_HEX[f.target] || '#d9c3bd'; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1; }
-  else if (key >= 100000) dbead(f.target, f.x, f.y, p * 1.02, null, g);
-  else if (key >= 2) dbead(key >> 1, f.x, f.y, p * ((key & 1) ? 0.84 : 1.0), null, g);
+  g.fillStyle = BASE_HEX[f.target] || '#efe0dc'; g.fillRect(x - 0.25, y - 0.25, p + 0.5, p + 0.5);
+  if (key === 200003) { // ô thuộc mảnh ghép chưa mở (FrameItem.Lock)
+    g.fillStyle = '#e9ddd2'; g.fillRect(x - 0.25, y - 0.25, p + 0.5, p + 0.5);
+    rrect(f.x - p * 0.38, f.y - p * 0.38, p * 0.76, p * 0.76, p * 0.2, g); g.fillStyle = '#d8c9bb'; g.fill();
+  } else if (key === 200001 || key === 200002) { // ô bị che: thùng gỗ / dấu hỏi (wood_1.png, mark.png gốc)
+    const im = IMG[key === 200001 ? 'wood' : 'mark']; if (ok(im)) g.drawImage(im, x - 0.25, y - 0.25, p + 0.5, p + 0.5);
+  } else if (key === 1) drawHole(g, f.x, f.y, f.target);
+  else if (key >= 100000) dbead(f.target, f.x, f.y, p * BEAD_K, null, g);
+  else if (key >= 2) dbead(key >> 1, f.x, f.y, p * BEAD_K, null, g);
 }
 function drawBoard() {
   const p = G.pitch, F = G.frames;
@@ -676,6 +818,9 @@ function drawBoard() {
   for (let i = 0; i < F.length; i++) {
     const f = F[i]; let key;
     if (prev) key = 100000 + f.target;
+    else if (!f.vis) key = 200003;
+    else if (f.wood) key = 200001;
+    else if (f.mark) key = 200002;
     else if (f.shake > 0) { key = 0; live.push(f); }
     else if (f.bead == null || G.beads[f.bead].state !== 'board') key = 1;
     else {
@@ -683,7 +828,7 @@ function drawBoard() {
       let anim = f.pop > 0 || introT < d + 0.35;
       if (!anim && sweep >= 0) { const q = sweep * 1.1 - (f.x + f.y * 0.6) / 1300; anim = q > 0 && q < 0.35; }
       if (anim) { key = 0; live.push(f); }
-      else { const col = G.beads[f.bead].color; key = col * 2 + (col === f.target ? 0 : 1); }
+      else key = G.beads[f.bead].color * 2;
     }
     if (key !== keys[i]) { blCell(f, key); keys[i] = key; }
   }
@@ -692,11 +837,11 @@ function drawBoard() {
     let x = f.x, y = f.y;
     if (f.shake > 0) x += Math.sin(f.shake * 60) * 3;
     if (f.bead == null || G.beads[f.bead].state !== 'board') {
-      ctx.beginPath(); ctx.arc(x, y, p * 0.22, 0, 7); ctx.fillStyle = COLOR_HEX[f.target] || '#d9c3bd'; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = BASE_HEX[f.target]; ctx.fillRect(f.x - p/2, f.y - p/2, p, p); drawHole(ctx, x, y, f.target);
       continue;
     }
     const b = G.beads[f.bead];
-    let s = p * (b.color === f.target ? 1.0 : 0.84) * (1 + f.pop * 0.25); // hạt sai chỗ nhỏ hơn -> lộ viền màu nền đích
+    let s = p * BEAD_K * (1 + f.pop * 0.3);
     // hiệu ứng vào màn: hạt rơi thành sóng
     const d = (f.r + f.c) * 0.012;
     if (introT < d + 0.35) { const q = clamp((introT - d) / 0.35, 0, 1); if (q <= 0) continue; s *= backOut(q); }
@@ -721,6 +866,35 @@ function drawBoard() {
     const t = G.magnetFx.t;
     for (const f of F) if (f.bead != null && G.beads[f.bead].color === G.magnetFx.col && t < 0.6) { ctx.beginPath(); ctx.arc(f.x, f.y, p * 0.6, 0, 7); ctx.fillStyle = `rgba(255,255,180,${0.5 * Math.sin(t / 0.6 * Math.PI)})`; ctx.fill(); }
     dimg('mag', VW/2 + Math.sin(t * 20) * 6, 240 - Math.max(0, 0.4 - t) * 200, 130, null, t > 1.1 ? (1.4 - t) / 0.3 : 1);
+  }
+}
+// khối băng (ice_1_1/2/3.png gốc): nền băng mờ + khung + bộ đếm số hạt còn cần đặt đúng
+function drawIce() {
+  if (!G.iceGroups || !G.iceGroups.length) return;
+  for (const gr of G.iceGroups) {
+    if (!gr.alive && gr.breakT < 0) continue;
+    if (G.jig && gr.piece !== G.jig.cur) continue;
+    let a = 1, sc = 1;
+    if (!gr.alive) { const q = gr.breakT / 0.5; a = 1 - q; sc = 1 + q * 0.08; if (q >= 1) { gr.breakT = -1; continue; } }
+    const w = gr.x1 - gr.x0, h = gr.y1 - gr.y0, cx = (gr.x0 + gr.x1) / 2, cy = (gr.y0 + gr.y1) / 2;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    if (gr.hit > 0) { const k = Math.sin(gr.hit * 50) * 2.5 * gr.hit / 0.25; ctx.translate(k, 0); }
+    const fill = IMG.iceFill; if (ok(fill)) ctx.drawImage(fill, gr.x0, gr.y0, w, h);
+    const t = Math.max(6, G.pitch * 0.42), e = IMG.iceEdge, c = IMG.iceCorner;
+    if (ok(e)) {
+      ctx.drawImage(e, gr.x0 + t * 0.6, gr.y0 - t * 0.25, w - t * 1.2, t * 0.7);                     // trên
+      ctx.save(); ctx.translate(gr.x0 + w / 2, gr.y1 + t * 0.25); ctx.rotate(Math.PI); ctx.drawImage(e, -(w - t * 1.2) / 2, -t * 0.35, w - t * 1.2, t * 0.7); ctx.restore(); // dưới
+      ctx.save(); ctx.translate(gr.x0 - t * 0.25, gr.y0 + h / 2); ctx.rotate(-Math.PI / 2); ctx.drawImage(e, -(h - t * 1.2) / 2, -t * 0.35, h - t * 1.2, t * 0.7); ctx.restore(); // trái
+      ctx.save(); ctx.translate(gr.x1 + t * 0.25, gr.y0 + h / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(e, -(h - t * 1.2) / 2, -t * 0.35, h - t * 1.2, t * 0.7); ctx.restore(); // phải
+    }
+    if (ok(c)) for (const [x, y, r] of [[gr.x0, gr.y0, 0], [gr.x1, gr.y0, Math.PI / 2], [gr.x1, gr.y1, Math.PI], [gr.x0, gr.y1, -Math.PI / 2]]) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(c, -t * 0.25, -t * 0.25, t * 1.4, t * 1.4); ctx.restore();
+    }
+    // bộ đếm
+    const bs = Math.min(64, Math.max(34, Math.min(w, h) * 0.32));
+    dimg('iconIce', cx, cy - bs * 0.15, bs);
+    text(String(Math.max(0, gr.left)), cx, cy + bs * 0.38, bs * 0.5, '#fff', '#1b6fa8', bs * 0.12);
+    ctx.restore();
   }
 }
 function drawHud() {
@@ -809,8 +983,23 @@ function drawBag() {
   dimg('vac', 52, 958, 76 * sc);
   if (G.bag.length) { ctx.beginPath(); ctx.arc(80, 930, 18, 0, 7); ctx.fillStyle = '#ff6b3d'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); text(String(G.bag.length), 80, 931, 22, '#fff'); }
 }
+const FX_DUR = { cover: 0.5, wand: 0.8, tap: 0.35, sel: 0.32, fill: 0.38, trail: 0.3, ring: 0.45, glow: 0.45 };
 function drawFx() {
+  // ColorCollect: cả màu vừa hoàn thành loé sáng
+  for (const c of G.collect) {
+    const a = Math.sin(Math.min(1, c.t / 0.7) * Math.PI) * 0.55; if (a <= 0) continue;
+    ctx.fillStyle = `rgba(255,255,230,${a})`; const p = G.pitch * BEAD_K;
+    for (const f of G.frames) if (f.target === c.col) { rrect(f.x - p/2, f.y - p/2, p, p, p * 0.24); ctx.fill(); }
+  }
+  if (G.hint) { const a = 0.55 + 0.45 * Math.sin(G.hint.t * 7); for (const f of G.hint.list) dimg('exp1', f.x, f.y, G.pitch * 1.5, null, a); }
   for (const f of G.fx) {
+    if (f.t < 0) continue;
+    if (f.type === 'cover') { const q = f.t / 0.5, im = IMG[f.k]; if (ok(im)) { const z = f.s * (1 + q * 0.5); ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(f.x, f.y); ctx.rotate(q * (f.k === 'wood' ? 0.6 : -0.4)); ctx.drawImage(im, -z/2, -z/2, z, z); ctx.restore(); } continue; }
+    if (f.type === 'tap') { const q = f.t / 0.35; dimg('exp2', f.x, f.y, f.s * (1.6 + q * 1.4), null, (1 - q) * 0.9); continue; }
+    if (f.type === 'sel') { const q = f.t / 0.32; dimg('exp1', f.x, f.y, f.s * (1.25 + q * 0.5), null, 1 - q); continue; }
+    if (f.type === 'fill') { const q = f.t / 0.38; dimg('glowStar', f.x, f.y, f.s * (1.2 + q * 1.6), null, (1 - q) * 0.9); continue; }
+    if (f.type === 'trail') { const q = f.t / 0.3; dimg('star', f.x, f.y, 14 * (1 - q) + 2, null, (1 - q) * 0.85); continue; }
+    if (f.type === 'spark') { const q = f.t / 0.4; dimg('star', f.x, f.y, 16 * (1 - q), null, 1 - q); continue; }
     if (f.type === 'ring') { const q = f.t / 0.45; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (0.4 + q * 0.6), 0, 7); ctx.lineWidth = 3 * (1 - q); ctx.strokeStyle = `rgba(255,255,255,${1 - q})`; ctx.stroke(); }
     else if (f.type === 'star') dimg('star', f.x, f.y, 34 * (1 - f.t), null, 1 - f.t / 0.8);
     else if (f.type === 'glow') dimg('glowStar', f.x, f.y, 90 * (1 + f.t), null, 1 - f.t / 0.45);
@@ -1037,7 +1226,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug: #debug -> window.__zp
-if (location.hash.includes('debug')) window.__zp = { get G() { return G; }, render, update, startGame, setLevel: n => { level = n; saveLevel(); }, solveAll: () => fixFrames(G.frames.filter(f => !isCorrect(f))) };
+if (location.hash.includes('debug')) window.__zp = { get G() { return G; }, render, update, startGame, blocked, setLevel: n => { level = n; saveLevel(); }, solveAll: () => fixFrames(G.frames.filter(f => !isCorrect(f))) };
 })();
 </script>
 </body>

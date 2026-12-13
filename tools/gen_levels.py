@@ -17,10 +17,21 @@ for l in levels:
     show = max(1, min(4, t['pathShowNum'] or 4))            # số bàn hiện (PdpxRoundTableMgr.UpvQ)
     cap = t['pathItemNum'][0]                                # lỗ mỗi bàn
     unlocked = min(show, t['pathItemNum'][1] if len(t['pathItemNum']) > 1 else 2)  # bàn mở sẵn
-    out.append({
+    o = {
         'id': l['ID'], 'mapId': l['MapId'], 'time': l['LimitTime'], 'hard': l['Hard'],
         'sel': l['TableSelectNum'], 'tbl': [show, unlocked, cap], 'map': m['NEWMAP'],
-    })
+    }
+    # blocker gốc (ElementMgr): toạ độ "x_y" -> hàng = y - size[0], cột = x - size[1] (hàng 0 = dưới cùng)
+    size = m['size'] if isinstance(m['size'], list) else json.loads(m['size'])
+    el = {}
+    for k_src, k_dst in [('Mark', 'mark'), ('Ice', 'ice'), ('IceGroup', 'iceGroup'), ('Wood', 'wood'),
+                         ('JigsawAll', 'jigAll'), ('JigsawRange', 'jigRange'), ('JigsawSize', 'jigSize')]:
+        v = m.get(k_src)
+        if v not in (None, '', '[]'): el[k_dst] = v
+    if el:
+        el['off'] = [size[0], size[1]]
+        o['el'] = el
+    out.append(o)
 
 with open(os.path.join(ROOT, 'levels.js'), 'w', encoding='utf-8') as f:
     f.write('// Sinh tự động bởi tools/gen_levels.py từ LevelConfig/MapConfig/TableInfoConfig gốc.\n')
