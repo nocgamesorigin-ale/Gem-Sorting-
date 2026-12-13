@@ -1,0 +1,12 @@
+﻿{"Datas":[
+{"id":1,"type":1,"Duration":0,"OpenLevel":99999999,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[0]}],"LvInterval":0,"OpenSecInterval":0},
+{"id":2,"type":2,"Duration":120,"OpenLevel":99999999,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":120},
+{"id":3,"type":3,"Duration":0,"OpenLevel":99999999,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[1,7]}],"LvInterval":0,"OpenSecInterval":0},
+{"id":4,"type":3,"Duration":0,"OpenLevel":99999999,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[5,7]}],"LvInterval":0,"OpenSecInterval":0},
+{"id":5,"type":4,"Duration":0,"OpenLevel":99999999,"OpenDatesStart":[{"datas":[2025,9,3]},{"datas":[2025,9,4]},{"datas":[2025,9,9]}],"OpenDatesEnd":[{"datas":[10000]},{"datas":[100000]},{"datas":[1000000]}],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0},
+{"id":6,"type":8,"Duration":0,"OpenLevel":10,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[1,7]}],"LvInterval":0,"OpenSecInterval":0},
+{"id":7,"type":6,"Duration":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0},
+{"id":8,"type":9,"Duration":0,"OpenLevel":99999999,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[1]},{"datas":[2]},{"datas":[3]},{"datas":[4]},{"datas":[5]},{"datas":[6]},{"datas":[7]}],"LvInterval":0,"OpenSecInterval":0},
+{"id":9,"type":10,"Duration":0,"OpenLevel":3,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0},
+{"id":10,"type":12,"Duration":0,"OpenLevel":15,"OpenDatesStart":[{"datas":[2026,12,7]}],"OpenDatesEnd":[{"datas":[2026,12,29]}],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0}]
+}

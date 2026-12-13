@@ -1,0 +1,7 @@
+﻿{"Datas":[
+{"ID":40000,"OpenLevel":0,"LockTip":"","UnlockUnVisible":0,"Get":0,"Cost":0,"iShow":1,"Path":"TextEffect/NormalName"},
+{"ID":40001,"OpenLevel":0,"LockTip":"passCheckVip","UnlockUnVisible":0,"Get":0,"Cost":0,"iShow":1,"Path":"TextEffect/GoldenName"},
+{"ID":40002,"OpenLevel":0,"LockTip":"passCheckSuperVip","UnlockUnVisible":0,"Get":0,"Cost":0,"iShow":1,"Path":"TextEffect/SuperVipName"},
+{"ID":40003,"OpenLevel":100,"LockTip":"FrameCheckTip","UnlockUnVisible":0,"Get":0,"Cost":0,"iShow":1,"Path":"TextEffect/RainbowName"},
+{"ID":40004,"OpenLevel":50,"LockTip":"","UnlockUnVisible":0,"Get":0,"Cost":0,"iShow":0,"Path":"TextEffect/ChirstmasName"}]
+}

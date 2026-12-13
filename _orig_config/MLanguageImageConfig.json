@@ -1,0 +1,9 @@
+﻿{"Datas":[
+{"id":"Test/1001","zh_cn":["btn_go","PublickBK"],"zh_tw":["btn_home","PublickBK"],"en":["btn_restart","PublickBtn"],"ja":["btn_Share","PublickBtn"],"ko":[null,""]},
+{"id":"Combat0","zh_cn":["wf_text_38","GameUI"],"zh_tw":["wf_text_38","GameUI"],"en":["wf_text_38","GameUI"],"ja":["wf_text_38","GameUI"],"ko":[null,""]},
+{"id":"Combat1","zh_cn":["wf_text_39","GameUI"],"zh_tw":["wf_text_39","GameUI"],"en":["wf_text_39","GameUI"],"ja":["wf_text_39","GameUI"],"ko":[null,""]},
+{"id":"Combat2","zh_cn":["wf_text_40","GameUI"],"zh_tw":["wf_text_40","GameUI"],"en":["wf_text_40","GameUI"],"ja":["wf_text_40","GameUI"],"ko":[null,""]},
+{"id":"Combat3","zh_cn":["wf_text_41","GameUI"],"zh_tw":["wf_text_41","GameUI"],"en":["wf_text_41","GameUI"],"ja":["wf_text_41","GameUI"],"ko":[null,""]},
+{"id":"Combat4","zh_cn":["wf_text_42","GameUI"],"zh_tw":["wf_text_42","GameUI"],"en":["wf_text_42","GameUI"],"ja":["wf_text_42","GameUI"],"ko":[null,""]},
+{"id":"Combat5","zh_cn":["wf_text_43","GameUI"],"zh_tw":["wf_text_43","GameUI"],"en":["wf_text_43","GameUI"],"ja":["wf_text_43","GameUI"],"ko":[null,""]}]
+}

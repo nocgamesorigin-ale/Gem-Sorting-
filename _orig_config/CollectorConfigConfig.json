@@ -1,0 +1,4 @@
+﻿{"Datas":[
+{"ID":1,"GoodsId":50001,"ActivityId":3,"CollectObjPath":"","CollectFlyEffect":"","CollectMaxStep":0},
+{"ID":2,"GoodsId":50002,"ActivityId":4,"CollectObjPath":"Item/hgdd_eff_GlodLucky_01","CollectFlyEffect":"UI/CollectFlyEffect2","CollectMaxStep":4}]
+}

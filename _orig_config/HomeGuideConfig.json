@@ -1,0 +1,10 @@
+﻿{"Datas":[
+{"ID":1,"Level":0,"Group":1,"Step":1,"PanelName":"MainUI","NodePath":"Content/TopPart/BtnSkin","CanClick":true,"IsDark":1,"OffsetY":-500,"FingerDir":0,"FingerOffset":[0,0],"Key":"Guide.skin1","dealy":0.2},
+{"ID":2,"Level":0,"Group":1,"Step":2,"PanelName":"SettingsUI","NodePath":"Content/Group/BtnSkin","CanClick":true,"IsDark":1,"OffsetY":-300,"FingerDir":0,"FingerOffset":[0,0],"Key":"Guide.skin2","dealy":0.5},
+{"ID":3,"Level":0,"Group":1,"Step":3,"PanelName":"SkinUI","NodePath":"","CanClick":false,"IsDark":0,"OffsetY":-600,"FingerDir":0,"FingerOffset":[],"Key":"Guide.skin3","dealy":0.2},
+{"ID":4,"Level":0,"Group":2,"Step":1,"PanelName":"MainUI","NodePath":"Content/BtnStart/LevelTimeFrame","CanClick":false,"IsDark":1,"OffsetY":300,"FingerDir":1,"FingerOffset":[200,-120],"Key":"Guide.TimeMode","dealy":0.2},
+{"ID":5,"Level":0,"Group":3,"Step":1,"PanelName":"MainUI","NodePath":"Content/TopPart/CollectorFillBg","CanClick":true,"IsDark":1,"OffsetY":-500,"FingerDir":0,"FingerOffset":[0,0],"Key":"Guide.CollectTip1","dealy":0.2},
+{"ID":6,"Level":999999,"Group":4,"Step":1,"PanelName":"MainUI","NodePath":"Content/EntryBtns/BtnStart/MainSoloWinsItem/SoloWinsBtns/BtnClick","CanClick":true,"IsDark":1,"OffsetY":-300,"FingerDir":1,"FingerOffset":[285,0],"Key":"Guide.SoloWin","dealy":0.2},
+{"ID":7,"Level":15,"Group":5,"Step":1,"PanelName":"MainUI","NodePath":"Content/Layout/Major/RightTrans/MergeBtn","CanClick":true,"IsDark":1,"OffsetY":400,"FingerDir":0,"FingerOffset":[0,0],"Key":"Guide.MergeLevel","dealy":0.2},
+{"ID":8,"Level":16,"Group":6,"Step":1,"PanelName":"MainUI","NodePath":"Content/EntryBtns/MergeLevelBtns","CanClick":true,"IsDark":1,"OffsetY":400,"FingerDir":1,"FingerOffset":[200,50],"Key":"Guide.MergeLevel2","dealy":0.2}]
+}

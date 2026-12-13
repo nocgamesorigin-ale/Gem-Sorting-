@@ -1,0 +1,7 @@
+﻿{"Datas":[
+{"ID":1,"Group":1,"EventID":1,"Moudle":1,"Condition":"1;999999","Weight":1,"Rate":1,"AdjustRateID":0,"InterstName":"GameSuccess"},
+{"ID":2,"Group":1,"EventID":2,"Moudle":1,"Condition":"1;999999","Weight":1,"Rate":1,"AdjustRateID":0,"InterstName":"GameFailBackHome"},
+{"ID":3,"Group":1,"EventID":3,"Moudle":1,"Condition":"1;999999","Weight":1,"Rate":1,"AdjustRateID":0,"InterstName":"GameFailTryAgain"},
+{"ID":4,"Group":1,"EventID":4,"Moudle":1,"Condition":"1;999999","Weight":1,"Rate":1,"AdjustRateID":0,"InterstName":"BackHomeInGame"},
+{"ID":5,"Group":1,"EventID":5,"Moudle":1,"Condition":"1;999999","Weight":1,"Rate":1,"AdjustRateID":0,"InterstName":"TryAgainInGame"}]
+}

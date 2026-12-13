@@ -1,0 +1,6 @@
+﻿{"Datas":[
+{"Id":1,"OpenLevel":99999999,"OpenDates":[],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0},
+{"Id":2,"OpenLevel":99999999,"OpenDates":[],"OpenDatesDurations":[],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":120},
+{"Id":3,"OpenLevel":99999999,"OpenDates":[],"OpenDatesDurations":[],"OpenWeeks":[{"datas":[1,4]},{"datas":[5,7]}],"LvInterval":0,"OpenSecInterval":0},
+{"Id":4,"OpenLevel":99999999,"OpenDates":[{"datas":[2025,9,3]},{"datas":[2025,9,4]},{"datas":[2025,9,9]}],"OpenDatesDurations":[10000,100000,1000000],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0}]
+}

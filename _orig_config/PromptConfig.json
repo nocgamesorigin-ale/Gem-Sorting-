@@ -1,0 +1,8 @@
+﻿{"Datas":[
+{"ID":1,"type":1,"frameType":1,"title":"PromptTitle4","desc":["PromptTip1","PromptTip2","PromptTip3","PromptTip4","PromptTip5","PromptTip6","PromptTip7","PromptTip8","PromptTip9"],"vals":[20,50],"weight":0,"plus":0},
+{"ID":2,"type":2,"frameType":2,"title":"PromptTitle1","desc":["PromptTip10","PromptTip11","PromptTip12","PromptTip13"],"vals":[5,3,3],"weight":0,"plus":100},
+{"ID":3,"type":3,"frameType":2,"title":"PromptTitle3","desc":["PromptTip19","PromptTip20","PromptTip21","PromptTip22","PromptTip23","PromptTip24","PromptTip25","PromptTip26"],"vals":[],"weight":30,"plus":0},
+{"ID":4,"type":4,"frameType":2,"title":"PromptTitle2","desc":["PromptTip27","PromptTip28","PromptTip29","PromptTip30"],"vals":[],"weight":40,"plus":0},
+{"ID":5,"type":5,"frameType":2,"title":"PromptTitle1","desc":["PromptTip14","PromptTip15","PromptTip16","PromptTip17","PromptTip18"],"vals":[5,3,3],"weight":0,"plus":100},
+{"ID":6,"type":6,"frameType":2,"title":"PromptTitle2","desc":["PromptTip31","PromptTip32","PromptTip33","PromptTip34"],"vals":[],"weight":40,"plus":0}]
+}

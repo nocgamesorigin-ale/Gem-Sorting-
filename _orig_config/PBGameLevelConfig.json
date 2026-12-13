@@ -1,0 +1,8 @@
+﻿{"Datas":[
+{"ID":1,"MapId":1001,"TotalTimeLimit":150,"SplitRows":2,"SplitCols":2,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,5],"Desc":""},
+{"ID":2,"MapId":1002,"TotalTimeLimit":150,"SplitRows":2,"SplitCols":3,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,5],"Desc":""},
+{"ID":3,"MapId":1003,"TotalTimeLimit":150,"SplitRows":3,"SplitCols":3,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,10],"Desc":""},
+{"ID":4,"MapId":1004,"TotalTimeLimit":150,"SplitRows":3,"SplitCols":3,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,10],"Desc":""},
+{"ID":5,"MapId":1005,"TotalTimeLimit":150,"SplitRows":3,"SplitCols":3,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,10],"Desc":""},
+{"ID":6,"MapId":1006,"TotalTimeLimit":180,"SplitRows":3,"SplitCols":3,"IronWidth":4,"IronHeight":4,"EnterMethodUnLock":[4,10],"Desc":""}]
+}

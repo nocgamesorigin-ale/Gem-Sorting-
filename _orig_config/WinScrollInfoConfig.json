@@ -1,0 +1,9 @@
+﻿{"Datas":[
+{"ID":1,"weight":20,"iconName":"js_img_24","rewardId":50001,"scoreIcon":"js_text_26","scoreBg":"js_btn_18","scorelight":"#BEFCFF","numOutColor":"#226baf","numShadowColor":"#226baf"},
+{"ID":2,"weight":20,"iconName":"js_img_24","rewardId":50002,"scoreIcon":"js_text_26","scoreBg":"js_btn_18","scorelight":"#BEFCFF","numOutColor":"#226baf","numShadowColor":"#226baf"},
+{"ID":3,"weight":10,"iconName":"js_img_24","rewardId":50003,"scoreIcon":"js_text_28","scoreBg":"js_btn_22","scorelight":"#D179FF","numOutColor":"#792eb8","numShadowColor":"#792eb8"},
+{"ID":4,"weight":15,"iconName":"js_img_24","rewardId":50004,"scoreIcon":"js_text_28","scoreBg":"js_btn_22","scorelight":"#D179FF","numOutColor":"#792eb8","numShadowColor":"#792eb8"},
+{"ID":5,"weight":15,"iconName":"js_img_24","rewardId":50005,"scoreIcon":"js_text_27","scoreBg":"js_btn_20","scorelight":"#FFCF58","numOutColor":"#c23f07","numShadowColor":"#c23f07"},
+{"ID":6,"weight":10,"iconName":"gameProp_2007","rewardId":50006,"scoreIcon":"js_text_27","scoreBg":"js_btn_20","scorelight":"#FFCF58","numOutColor":"#c23f07","numShadowColor":"#c23f07"},
+{"ID":7,"weight":10,"iconName":"js_img_24","rewardId":50007,"scoreIcon":"js_text_27","scoreBg":"js_btn_20","scorelight":"#FFCF58","numOutColor":"#c23f07","numShadowColor":"#c23f07"}]
+}

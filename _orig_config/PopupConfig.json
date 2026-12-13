@@ -1,0 +1,8 @@
+﻿{"Datas":[
+{"ID":1,"PopupType":[1],"Proprity":3,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"GiftUI","PushTime":[13,3],"PopupLimitNum":2},
+{"ID":2,"PopupType":[1],"Proprity":4,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"NoADSGiftUI","PushTime":[9999,99],"PopupLimitNum":2},
+{"ID":3,"PopupType":[1],"Proprity":2,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"DailyPassUI","PushTime":[],"PopupLimitNum":1},
+{"ID":4,"PopupType":[1],"Proprity":1,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"SignInUI","PushTime":[],"PopupLimitNum":1},
+{"ID":5,"PopupType":[1],"Proprity":5,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"GoldenPigUI","PushTime":[],"PopupLimitNum":1},
+{"ID":6,"PopupType":[2],"Proprity":1,"Pos1Cond":[],"Pos2Cond":[],"Pos3Cond":[],"PopupName":"NoAD2UI","PushTime":[15,3],"PopupLimitNum":3}]
+}

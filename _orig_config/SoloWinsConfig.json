@@ -1,0 +1,5 @@
+﻿{"Datas":[
+{"ID":1,"titleKey":"SoloWinsUI.Title1","frameImg":"lsxt_base_12","rewardImg":"sc_gold03","Outline":"#1d69bc","numOutline":"#0353aa","needCnt":3,"boxImg":"","retentionBoxImg":"tc_item_41","rewardId":60001,"clickMax":12,"shapeRate":[0,1],"clickAddNums":[1,3]},
+{"ID":2,"titleKey":"SoloWinsUI.Title2","frameImg":"lsxt_base_13","rewardImg":"sc_gold03","Outline":"#582fce","numOutline":"#4f1ca5","needCnt":5,"boxImg":"","retentionBoxImg":"tc_item_42","rewardId":60002,"clickMax":12,"shapeRate":[0,1],"clickAddNums":[1,3]},
+{"ID":3,"titleKey":"SoloWinsUI.Title3","frameImg":"lsxt_base_14","rewardImg":"sc_gold03","Outline":"#ba5104","numOutline":"#b85606","needCnt":7,"boxImg":"","retentionBoxImg":"tc_item_43","rewardId":60003,"clickMax":12,"shapeRate":[0,0],"clickAddNums":[1,3]}]
+}

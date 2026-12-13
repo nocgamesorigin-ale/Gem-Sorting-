@@ -1,0 +1,5 @@
+﻿{"Datas":[
+{"ID":1,"title":"Element1_Title","desc":"Element1_Desc","video":"pdpx_eff_GuideVideo_01","icon":"icon_mark","icon1":"Elem1_1","icon2":"Elem1_2"},
+{"ID":2,"title":"Element2_Title","desc":"Element2_Desc","video":"pdpx_eff_GuideVideo_02","icon":"icon_ice","icon1":"Elem2_1","icon2":"Elem2_2"},
+{"ID":3,"title":"Element3_Title","desc":"Element3_Desc","video":"pdpx_eff_GuideVideo_03","icon":"icon_wood","icon1":"Elem3_1","icon2":"Elem3_2"}]
+}

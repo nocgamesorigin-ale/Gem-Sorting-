@@ -1,0 +1,7 @@
+﻿{"Datas":[
+{"Id":1,"ConditionType":1,"OpenDur":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[0],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0,"BuyLimitCycleDay":0,"BuyLimit":1,"BuyDisappear":1,"Title":"","BGStr":""},
+{"Id":2,"ConditionType":3,"OpenDur":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[0],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0,"BuyLimitCycleDay":0,"BuyLimit":0,"BuyDisappear":0,"Title":"","BGStr":""},
+{"Id":3,"ConditionType":4,"OpenDur":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[0],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0,"BuyLimitCycleDay":0,"BuyLimit":0,"BuyDisappear":0,"Title":"","BGStr":""},
+{"Id":4,"ConditionType":5,"OpenDur":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[0],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0,"BuyLimitCycleDay":0,"BuyLimit":0,"BuyDisappear":0,"Title":"","BGStr":""},
+{"Id":5,"ConditionType":6,"OpenDur":0,"OpenLevel":0,"OpenDatesStart":[],"OpenDatesEnd":[],"OpenDatesDurations":[0],"OpenWeeks":[],"LvInterval":0,"OpenSecInterval":0,"BuyLimitCycleDay":0,"BuyLimit":0,"BuyDisappear":0,"Title":"","BGStr":""}]
+}
