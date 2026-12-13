@@ -4,9 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gem Sorting</title>
+<!-- Web app: "Thêm vào MH chính" trên iOS/Android mở toàn màn hình, không hiện thanh Safari -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gem Sorting">
+<meta name="theme-color" content="#e9bda1">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon/icon-192.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#e9bda1; touch-action:none; user-select:none; -webkit-user-select:none; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#e9bda1; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; overscroll-behavior:none; }
   body { display:flex; align-items:center; justify-content:center; }
   canvas { display:block; touch-action:none; }
 </style>
@@ -14,6 +24,7 @@
 <body>
 <canvas id="cv"></canvas>
 <script src="levels.js?v=orig2"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 <script>
 "use strict";
 (() => {
