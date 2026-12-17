@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tạo level Gem Sorting từ ảnh</title>
+<style>
+  :root { --bg:#f6efe6; --card:#fffaf3; --line:#e5d6c3; --ink:#3b2a1c; --mut:#8a7563; --acc:#e8742c; --ok:#2f9e5a; --warn:#c9822b; --bad:#c94141; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 18px; background:#3b2a1c; color:#fff; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  header .sp { flex:1; }
+  button, .btn { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:6px 12px; cursor:pointer; white-space:nowrap; }
+  button:hover { border-color:var(--acc); }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  header button { border-color:#6b5240; }
+  main { display:grid; grid-template-columns:340px 1fr; gap:18px; padding:18px; align-items:start; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); margin:4px 0 10px; }
+  .panel + .panel { margin-top:14px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; }
+  select, input[type=number], input[type=text] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
+  input[type=number] { width:80px; }
+  .hint { color:var(--mut); font-size:12.5px; margin:6px 0; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:22px 12px; text-align:center; color:var(--mut); cursor:pointer; background:#fff; }
+  .drop.on { border-color:var(--acc); background:#fff3e8; }
+  .tplbox { display:flex; gap:10px; align-items:center; }
+  .tplbox canvas { width:110px; height:110px; border-radius:8px; background:#efe3d4; flex:none; }
+  .kv { display:grid; grid-template-columns:auto auto; gap:1px 10px; font-size:12.5px; }
+  .kv b { font-weight:600; }
+  #list { display:flex; flex-direction:column; gap:14px; }
+  .empty { text-align:center; color:var(--mut); padding:60px 20px; border:1px dashed var(--line); border-radius:12px; }
+  .lv { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; grid-template-columns:auto auto 1fr; gap:14px; align-items:start; }
+  @media (max-width:1150px){ .lv { grid-template-columns:auto 1fr; } .lv .pv2 { display:none; } }
+  .lv .pv { text-align:center; font-size:12px; color:var(--mut); }
+  .lv canvas { width:190px; height:190px; display:block; border-radius:8px; background:#efe3d4; margin-bottom:3px; }
+  .lv .head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .lv .head input { flex:1; min-width:120px; font-weight:600; }
+  .lv .num { font-weight:700; color:var(--acc); min-width:30px; }
+  table.cmp { border-collapse:collapse; font-size:12.5px; width:100%; max-width:520px; }
+  table.cmp th, table.cmp td { padding:3px 8px; border-bottom:1px solid var(--line); text-align:right; }
+  table.cmp th:first-child, table.cmp td:first-child { text-align:left; color:var(--mut); font-weight:400; }
+  .g { color:var(--ok); } .y { color:var(--warn); } .r { color:var(--bad); }
+  .score { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:700; color:#fff; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .pal { display:flex; gap:3px; flex-wrap:wrap; margin-top:6px; }
+  .pal i { width:16px; height:16px; border-radius:50%; border:1px solid rgba(0,0,0,.2); display:inline-block; }
+  .busy { position:fixed; inset:0; background:rgba(59,42,28,.35); display:none; align-items:center; justify-content:center; z-index:9; color:#fff; font-size:16px; }
+  .busy.on { display:flex; }
+  .note { background:#fff3e0; border:1px solid #f0cf9e; border-radius:8px; padding:8px 10px; font-size:12.5px; margin-top:8px; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Tạo level từ ảnh</h1>
+  <span id="pkInfo" style="opacity:.8">0 màn</span>
+  <span class="sp"></span>
+  <button id="bPlayAll" disabled>▶ Chơi thử cả gói</button>
+  <button id="bImport">Nhập gói…</button>
+  <button id="bCopy" disabled>Copy dòng levels.js</button>
+  <button id="bExport" class="pri" disabled>⬇ Xuất gói (.json)</button>
+  <input id="fImport" type="file" accept=".json,application/json" hidden>
+</header>
+
+<main>
+<aside>
+  <div class="panel">
+    <h2>1 · Màn mẫu (độ khó)</h2>
+    <div id="tplMissing" class="note" style="display:none">
+      Chưa thấy <code>levels.js</code> của game. Mở tool trong thư mục game (<code>ghep-hat/tool/</code>) qua web server, hoặc chọn file:
+      <div style="margin-top:6px"><input id="fLevels" type="file" accept=".js,.json"></div>
+    </div>
+    <label class="row">Cách chọn mẫu
+      <select id="tplMode">
+        <option value="fixed">Một màn cho mọi ảnh</option>
+        <option value="seq">Lần lượt: màn X, X+1, …</option>
+        <option value="auto">Tự khớp theo tỉ lệ ảnh</option>
+      </select>
+    </label>
+    <label class="row"><span id="tplLbl">Màn mẫu số</span>
+      <span><button id="tPrev">‹</button> <input id="tplId" type="number" min="1" value="5"> <button id="tNext">›</button></span>
+    </label>
+    <label class="row" id="rowRange" style="display:none">Tìm trong màn
+      <span><input id="rA" type="number" min="1" value="1"> – <input id="rB" type="number" min="1" value="200"></span>
+    </label>
+    <div class="tplbox"><canvas id="tplCv" width="220" height="220"></canvas><div class="kv" id="tplKv"></div></div>
+    <p class="hint">Level mới giữ nguyên các thông số của màn mẫu: số ô, số màu, tỉ lệ hạt sai chỗ, độ lớn cụm hạt cần gom, thời gian, số bàn xoay, vật cản (dấu hỏi, băng, gỗ, ghép mảnh).</p>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Ảnh</h2>
+    <div id="drop" class="drop">Kéo thả ảnh vào đây<br>hoặc <b>bấm để chọn</b> (chọn được nhiều ảnh)<br><span style="font-size:12px">Ctrl/⌘+V để dán ảnh</span></div>
+    <input id="fImg" type="file" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="panel">
+    <h2>3 · Tuỳ chọn</h2>
+    <label class="row">Hình dạng tranh
+      <select id="oShape">
+        <option value="template">Theo màn mẫu (độ khó sát nhất)</option>
+        <option value="image">Theo ảnh (bỏ nền)</option>
+      </select>
+    </label>
+    <label class="row">Đặt ảnh vào lưới
+      <select id="oFit"><option value="cover">Lấp đầy (cắt mép)</option><option value="contain">Vừa khung (không cắt)</option></select>
+    </label>
+    <label class="row">Số màu <span><input id="oK" type="number" min="0" max="20" value="0"> <span class="hint">0 = như mẫu</span></span></label>
+    <label class="row">Bảng màu
+      <select id="oPal"><option value="auto">Gần màu ảnh nhất</option><option value="template">Màu của màn mẫu</option></select>
+    </label>
+    <label class="row">Kiểu xáo hạt
+      <select id="oStyle"><option value="orig">Giống game gốc (tô lại màu theo vùng)</option><option value="blob">Đốm ngẫu nhiên</option></select>
+    </label>
+    <label class="row">Làm mịn ô lẻ <select id="oSmooth"><option value="0">Không</option><option value="1" selected>1 lần</option><option value="2">2 lần</option></select></label>
+    <div id="bgOpts">
+      <label class="row"><span><input id="oBg" type="checkbox" checked> Xoá nền theo màu góc ảnh</span></label>
+      <label class="row">Độ nhạy xoá nền <input id="oTol" type="number" min="1" max="60" value="12"></label>
+    </div>
+    <p class="hint">Ảnh PNG nền trong suốt cho kết quả "theo ảnh" đẹp nhất. Tranh ít chi tiết, mảng màu rõ (icon, pixel art, hoạt hình) hợp nhất với lưới hạt.</p>
+  </div>
+</aside>
+
+<section>
+  <div id="list"><div class="empty">Chưa có màn nào. Chọn màn mẫu, rồi thả ảnh vào bên trái.</div></div>
+</section>
+</main>
+<div id="busy" class="busy">Đang tạo level…</div>
+
+<script src="core.js"></script>
+<script>
+'use strict';
+const C = window.LevelCore, $ = id => document.getElementById(id);
+let TPL = [];           // màn mẫu (window.LEVELS của game)
+const items = [];       // { name, img, pix, tplIdx, seed, opt, res, level }
+
+// ---------- nạp màn mẫu ----------
+function setTemplates(arr) {
+  TPL = arr.filter(l => l && l.map); $('tplMissing').style.display = TPL.length ? 'none' : 'block';
+  $('rB').value = TPL.length; $('tplId').max = TPL.length; drawTpl();
+}
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+loadScript('../levels.js').then(() => setTemplates(window.LEVELS || [])).catch(() => setTemplates([]));
+$('fLevels').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const txt = await f.text();
+  try {
+    if (/^\s*[{[]/.test(txt)) { const j = JSON.parse(txt); setTemplates(Array.isArray(j) ? j : j.levels || []); }
+    else { const m = txt.match(/\[[\s\S]*\]/); setTemplates(JSON.parse(m[0].replace(/,\s*\]$/, ']'))); }
+  } catch (err) { alert('Không đọc được file: ' + err.message); }
+};
+
+// ---------- vẽ ----------
+const HEX = C.PALETTE;
+function drawGrid(cv, g, mode, el) {
+  const ctx = cv.getContext('2d'), Wc = cv.width, Hc = cv.height;
+  ctx.clearRect(0, 0, Wc, Hc);
+  const p = Math.min(Wc / g.W, Hc / g.H), ox = (Wc - g.W * p) / 2, oy = (Hc - g.H * p) / 2;
+  const pieces = el ? C.jigPieces(el, g) : null;
+  const set = s => { const S = new Set(); (s || '').split(/[;|]/).filter(Boolean).forEach(t => { const [x, y] = t.split('_').map(Number); S.add((y - el.off[0]) * g.W + (x - el.off[1])); }); return S; };
+  const mk = el && set(el.mark), wd = el && set(el.wood), ic = el && set(el.ice);
+  for (let r = 0; r < g.H; r++) for (let c = 0; c < g.W; c++) {
+    const i = r * g.W + c; if (!g.t[i]) continue;
+    const x = ox + c * p, y = oy + (g.H - 1 - r) * p;
+    ctx.fillStyle = HEX[g.t[i]]; ctx.globalAlpha = mode === 'done' ? 1 : 0.55; ctx.fillRect(x, y, p + 0.3, p + 0.3); ctx.globalAlpha = 1;
+    if (mode === 'start') {
+      const col = g.b[i] || g.t[i];
+      ctx.fillStyle = HEX[col]; ctx.beginPath(); ctx.arc(x + p / 2, y + p / 2, p * 0.42, 0, 7); ctx.fill();
+      if (p > 5) { ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = Math.max(0.5, p * 0.06); ctx.stroke(); }
+      if (pieces && pieces[i] > 1) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x, y, p + 0.3, p + 0.3); }
+      if (mk && mk.has(i)) { ctx.fillStyle = 'rgba(70,70,90,.75)'; ctx.fillRect(x, y, p + .3, p + .3); }
+      if (wd && wd.has(i)) { ctx.fillStyle = 'rgba(140,90,40,.85)'; ctx.fillRect(x, y, p + .3, p + .3); }
+      if (ic && ic.has(i)) { ctx.fillStyle = 'rgba(170,225,255,.7)'; ctx.fillRect(x, y, p + .3, p + .3); }
+    }
+  }
+}
+function drawTpl() {
+  const L = TPL[(+$('tplId').value || 1) - 1];
+  const cv = $('tplCv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  if (!L) { $('tplKv').innerHTML = ''; return; }
+  const g = C.parseMap(L.map), m = C.metrics(L, g);
+  drawGrid(cv, g, 'done', L.el);
+  const bl = [m.mark && m.mark + ' dấu hỏi', m.ice && m.iceGroups + ' khối băng', m.wood && m.wood + ' gỗ', m.pieces && m.pieces + ' mảnh'].filter(Boolean).join(', ') || 'không';
+  $('tplKv').innerHTML = `<span>Lưới</span><b>${m.size}</b><span>Số ô</span><b>${m.N}</b><span>Số màu</span><b>${m.K}</b>
+    <span>Cụm cần gom</span><b>${m.clusters} (TB ${m.avg.toFixed(1)})</b><span>Thời gian</span><b>${m.time}s</b><span>Bàn xoay</span><b>${m.tables}</b>
+    <span>Độ khó</span><b>${['Thường', 'Khó', 'Rất khó'][m.hard] || m.hard}</b><span>Vật cản</span><b>${bl}</b>`;
+}
+['tplId', 'tplMode'].forEach(id => $(id).addEventListener('input', () => { drawTpl(); syncMode(); }));
+$('tPrev').onclick = () => { $('tplId').value = Math.max(1, +$('tplId').value - 1); drawTpl(); };
+$('tNext').onclick = () => { $('tplId').value = Math.min(TPL.length, +$('tplId').value + 1); drawTpl(); };
+function syncMode() {
+  const m = $('tplMode').value;
+  $('rowRange').style.display = m === 'auto' ? 'flex' : 'none';
+  $('tplLbl').textContent = m === 'seq' ? 'Bắt đầu từ màn' : m === 'auto' ? 'Màn xem trước' : 'Màn mẫu số';
+  $('bgOpts').style.display = $('oShape').value === 'image' ? 'block' : 'none';
+}
+$('oShape').addEventListener('input', () => { $('oFit').value = $('oShape').value === 'image' ? 'contain' : 'cover'; syncMode(); });
+syncMode();
+
+// ---------- ảnh ----------
+function readOpt() {
+  return { shape: $('oShape').value, fit: $('oFit').value, K: +$('oK').value || 0, palette: $('oPal').value, style: $('oStyle').value,
+    smooth: +$('oSmooth').value, removeBg: $('oBg').checked, bgTol: +$('oTol').value || 12 };
+}
+function imgPix(img) {
+  const s = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+  return { w, h, data: ctx.getImageData(0, 0, w, h).data };
+}
+function pickTemplate(pix, k) {
+  const mode = $('tplMode').value, base = Math.max(1, +$('tplId').value || 1);
+  if (mode === 'fixed') return base - 1;
+  if (mode === 'seq') return (base - 1 + k) % TPL.length;
+  // tự khớp: tỉ lệ khung gần nhất, tránh dùng lặp lại một mẫu
+  const a = Math.log(pix.w / pix.h), A = Math.max(1, +$('rA').value || 1), B = Math.min(TPL.length, +$('rB').value || TPL.length);
+  const used = new Set(items.map(it => it.tplIdx)); let best = A - 1, bd = 1e9;
+  for (let i = A - 1; i < B; i++) {
+    const g = C.parseMap(TPL[i].map), d = Math.abs(Math.log(g.W / g.H) - a) + (used.has(i) ? 0.35 : 0);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+async function addFiles(files) {
+  if (!TPL.length) { alert('Cần nạp levels.js (màn mẫu) trước.'); return; }
+  files = [...files].filter(f => f.type.startsWith('image/')); if (!files.length) return;
+  busy(true);
+  let k = 0;
+  for (const f of files) {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; }).catch(() => null);
+    if (!img) continue;
+    const pix = imgPix(img);
+    const it = { name: f.name.replace(/\.[^.]+$/, ''), pix, thumb: url, tplIdx: pickTemplate(pix, k++), seed: (Math.random() * 1e9) | 0, opt: readOpt() };
+    items.push(it); generate(it);
+    await new Promise(r => setTimeout(r)); // cho trình duyệt vẽ lại giữa các ảnh
+  }
+  busy(false); render();
+}
+function generate(it) {
+  if (!it.pix) return;
+  const tpl = TPL[it.tplIdx];
+  it.res = C.buildLevel(it.pix, tpl, it.opt, it.seed);
+  it.level = Object.assign(it.res.level, { name: it.name, src: { tpl: tpl.id || it.tplIdx + 1, seed: it.seed, opt: it.opt } });
+}
+const busy = on => $('busy').classList.toggle('on', on);
+$('drop').onclick = () => $('fImg').click();
+$('fImg').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('on'); }));
+$('drop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
+document.addEventListener('paste', e => { const fs = [...(e.clipboardData || {}).items || []].filter(i => i.kind === 'file').map(i => i.getAsFile()); if (fs.length) addFiles(fs); });
+
+// ---------- danh sách ----------
+function cmpRow(label, a, b, fmt, tol) {
+  const f = fmt || (v => v);
+  let cls = '';
+  if (tol != null && typeof a === 'number') { const d = a ? Math.abs(b - a) / Math.abs(a) : (b ? 1 : 0); cls = d <= tol ? 'g' : d <= tol * 2.5 ? 'y' : 'r'; }
+  return `<tr><td>${label}</td><td>${f(a)}</td><td class="${cls}">${f(b)}</td></tr>`;
+}
+// điểm giống mẫu (0–100): sai lệch số ô, tỉ lệ sai chỗ, độ lớn cụm, số cụm
+function likeness(ref, m) {
+  const e = Math.abs(Math.log((m.N + 1) / (ref.N + 1))) * 0.6 + Math.abs(m.mis - ref.mis) * 2 + Math.abs(Math.log(m.K / ref.K)) * 0.5 + Math.abs(Math.log((m.avg + 1) / (ref.avg + 1)))
+    + (ref.mark + ref.wood + ref.ice ? Math.abs(Math.log((m.mark + m.wood + m.ice + 1) / (ref.mark + ref.wood + ref.ice + 1))) * 0.4 : 0);
+  return Math.round(100 * Math.exp(-1.5 * e));
+}
+function render() {
+  const L = $('list'); L.innerHTML = '';
+  $('pkInfo').textContent = items.length + ' màn';
+  ['bExport', 'bCopy', 'bPlayAll'].forEach(id => $(id).disabled = !items.length);
+  if (!items.length) { L.innerHTML = '<div class="empty">Chưa có màn nào. Chọn màn mẫu, rồi thả ảnh vào bên trái.</div>'; return; }
+  items.forEach((it, k) => {
+    const lv = it.level, g = C.parseMap(lv.map), m = C.metrics(lv, g);
+    const tpl = TPL.find(t => t.id === lv.src.tpl) || TPL[it.tplIdx]; const ref = tpl ? C.metrics(tpl) : m;
+    const sc = likeness(ref, m), col = sc >= 85 ? 'var(--ok)' : sc >= 65 ? 'var(--warn)' : 'var(--bad)';
+    const cols = [...new Set(g.t)].filter(Boolean);
+    const d = document.createElement('div'); d.className = 'lv';
+    d.innerHTML = `
+      <div class="pv"><canvas width="380" height="380" data-m="done"></canvas>Tranh hoàn thành</div>
+      <div class="pv pv2"><canvas width="380" height="380" data-m="start"></canvas>Lúc bắt đầu</div>
+      <div>
+        <div class="head"><span class="num">#${k + 1}</span><input type="text" value="${(lv.name || '').replace(/"/g, '&quot;')}">
+          <span class="score" style="background:${col}" title="Độ giống màn mẫu về độ khó">Giống mẫu ${sc}%</span></div>
+        <table class="cmp"><tr><th></th><th>Mẫu #${lv.src.tpl}</th><th>Màn mới</th></tr>
+          ${cmpRow('Lưới', ref.size, m.size)}
+          ${cmpRow('Số ô (hạt)', ref.N, m.N, null, 0.1)}
+          ${cmpRow('Số màu', ref.K, m.K, null, 0.2)}
+          ${cmpRow('Hạt sai chỗ', ref.mis, m.mis, v => Math.round(v * 100) + '%', 0.05)}
+          ${cmpRow('Cụm cần gom', ref.clusters, m.clusters, null, 0.12)}
+          ${cmpRow('Cỡ cụm TB', ref.avg, m.avg, v => v.toFixed(1), 0.1)}
+          ${cmpRow('Thời gian', ref.time, m.time, v => v + 's')}
+          ${cmpRow('Bàn xoay · gom tối đa', ref.tables + ' · ' + ref.sel, m.tables + ' · ' + m.sel)}
+          ${ref.mark || m.mark ? cmpRow('Dấu hỏi', ref.mark, m.mark, null, 0.15) : ''}
+          ${ref.ice || m.ice ? cmpRow('Ô băng', ref.ice, m.ice, null, 0.15) : ''}
+          ${ref.wood || m.wood ? cmpRow('Gỗ', ref.wood, m.wood, null, 0.15) : ''}
+          ${ref.pieces || m.pieces ? cmpRow('Mảnh ghép', ref.pieces, m.pieces) : ''}
+        </table>
+        <div class="pal">${cols.map(c => `<i title="màu ${c}" style="background:${HEX[c]}"></i>`).join('')}</div>
+        ${m.K < ref.K ? `<div class="note">Ảnh chỉ tách được ${m.K}/${ref.K} màu — tăng "Số màu" hoặc dùng ảnh nhiều màu hơn để khó như mẫu.</div>` : ''}
+        ${Math.abs(m.N - ref.N) / ref.N > 0.15 ? `<div class="note">Số ô lệch mẫu ${Math.round((m.N - ref.N) / ref.N * 100)}% (thời gian đã chỉnh theo). Chọn "Hình dạng: theo màn mẫu" để khớp tuyệt đối.</div>` : ''}
+        <div class="acts">
+          <button data-a="regen" ${it.pix ? '' : 'disabled'}>🎲 Xáo lại</button>
+          <button data-a="opt" ${it.pix ? '' : 'disabled'} title="Tạo lại với mẫu & tuỳ chọn đang chọn bên trái">⟳ Áp tuỳ chọn bên trái</button>
+          <button data-a="play">▶ Chơi thử</button>
+          <button data-a="up" ${k ? '' : 'disabled'}>↑</button>
+          <button data-a="down" ${k < items.length - 1 ? '' : 'disabled'}>↓</button>
+          <button data-a="del">🗑 Xoá</button>
+        </div>
+      </div>`;
+    d.querySelectorAll('canvas').forEach(cv => drawGrid(cv, g, cv.dataset.m, lv.el));
+    d.querySelector('input').oninput = e => { it.name = lv.name = e.target.value; };
+    d.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => act(b.dataset.a, k));
+    L.appendChild(d);
+  });
+}
+function act(a, k) {
+  const it = items[k];
+  if (a === 'regen') { it.seed = (Math.random() * 1e9) | 0; generate(it); }
+  if (a === 'opt') { it.opt = readOpt(); it.tplIdx = ($('tplMode').value === 'fixed') ? Math.max(0, +$('tplId').value - 1) : it.tplIdx; generate(it); }
+  if (a === 'play') return play([it.level], 1);
+  if (a === 'up') [items[k - 1], items[k]] = [items[k], items[k - 1]];
+  if (a === 'down') [items[k + 1], items[k]] = [items[k], items[k + 1]];
+  if (a === 'del' && confirm('Xoá màn #' + (k + 1) + '?')) items.splice(k, 1);
+  render();
+}
+
+// ---------- gói ----------
+function pack() {
+  return { format: 'gemsort-pack', version: 1, name: 'Gói level mới', created: new Date().toISOString(),
+    levels: items.map((it, k) => Object.assign({}, it.level, { id: k + 1 })) };
+}
+function play(levels, n) {
+  localStorage.setItem('zppd_test_pack', JSON.stringify({ levels, start: n || 1 }));
+  window.open('../index.html?test=1', '_blank');
+}
+$('bPlayAll').onclick = () => play(pack().levels, 1);
+$('bExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(pack(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'pack-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.json'; a.click();
+};
+$('bCopy').onclick = async () => {
+  const txt = pack().levels.map(l => JSON.stringify(l)).join(',\n') + ',';
+  try { await navigator.clipboard.writeText(txt); alert('Đã copy ' + items.length + ' dòng — dán vào cuối mảng window.LEVELS trong levels.js.'); }
+  catch { prompt('Copy đoạn này:', txt); }
+};
+$('bImport').onclick = () => $('fImport').click();
+$('fImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const arr = Array.isArray(j) ? j : j.levels;
+    for (const lv of arr) {
+      const idx = TPL.findIndex(t => t.id === (lv.src && lv.src.tpl));
+      items.push({ name: lv.name || 'màn nhập', level: Object.assign({ src: { tpl: lv.src ? lv.src.tpl : 0 } }, lv), tplIdx: Math.max(0, idx) });
+    }
+    render();
+  } catch (err) { alert('Không đọc được gói: ' + err.message); }
+};
+</script>
+</body>
+</html>

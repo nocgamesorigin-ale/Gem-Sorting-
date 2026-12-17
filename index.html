@@ -24,6 +24,26 @@
 <body>
 <canvas id="cv"></canvas>
 <script src="levels.js?v=orig2"></script>
+<script>
+// Gói level ngoài: ?test=1 (chơi thử từ tool/, gói nằm trong localStorage) hoặc ?pack=packs/ten.json (gói trong repo).
+// Khi chơi gói, tiến trình/năng lượng lưu riêng (khoá có hậu tố) để không đụng vào bản chơi chính.
+(function () {
+  var q = new URLSearchParams(location.search), p = null, tag = '';
+  try {
+    if (q.has('test')) { p = JSON.parse(localStorage.getItem('zppd_test_pack') || 'null'); tag = '@test'; }
+    else if (q.get('pack') && /^[\w\-\/.]+\.json$/.test(q.get('pack')) && q.get('pack').indexOf('..') < 0) {
+      var x = new XMLHttpRequest(); x.open('GET', q.get('pack'), false); x.send();
+      if (x.status === 200) { p = JSON.parse(x.responseText); tag = '@' + q.get('pack'); }
+    }
+  } catch (e) { console.warn('Không nạp được gói level', e); }
+  if (!p || !p.levels || !p.levels.length) return;
+  window.LEVELS = p.levels; window.LEVEL_PACK = p;
+  var own = { zppd_level: 1, zppd_hp: 1 }, S = Storage.prototype, gi = S.getItem, si = S.setItem;
+  S.getItem = function (k) { return gi.call(this, own[k] ? k + tag : k); };
+  S.setItem = function (k, v) { return si.call(this, own[k] ? k + tag : k, v); };
+  if (tag === '@test') { si.call(localStorage, 'zppd_level' + tag, String(p.start || 1)); localStorage.removeItem('zppd_hp' + tag); }
+})();
+</script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 <script>
 "use strict";
@@ -1659,7 +1679,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug: #debug -> window.__zp
-if (location.hash.includes('debug')) window.__zp = { get G() { return G; }, get modal() { return modal; }, set modal(v) { modal = v; }, get OY() { return OY; }, get VHF() { return VHF; }, render, update, startGame, blocked, setLevel: n => { level = n; saveLevel(); }, solveAll: () => { for (const f of G.frames) if (f.bead != null) G.beads[f.bead].color = f.target; BL = null; startWin(); } };
+if (location.hash.includes('debug')) window.__zp = { get G() { return G; }, get modal() { return modal; }, set modal(v) { modal = v; }, get OY() { return OY; }, get VHF() { return VHF; }, render, update, startGame, blocked, tapAt, isCorrect, setLevel: n => { level = n; saveLevel(); }, solveAll: () => { for (const f of G.frames) if (f.bead != null) G.beads[f.bead].color = f.target; BL = null; startWin(); } };
 })();
 </script>
 </body>
